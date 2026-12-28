@@ -8,6 +8,8 @@ import ctypes
 from ctypes import wintypes
 import json
 import os
+import re
+import secrets
 import shutil
 import socket
 import struct
@@ -25,7 +27,13 @@ STATE = BUILD / ('server-process.json' if SLOT == 0 else f'server-process-{SLOT}
 LOG = BUILD / ('server.log' if SLOT == 0 else f'server-{SLOT}.log')
 PORTS = (26200 + 10 * SLOT, 26201 + 10 * SLOT)
 PACK_PORT = 8290 + SLOT
-PASSWORD = 'gave-dev'
+
+def rcon_password():  # 처음 켤 때 아무 값이나 만들어 그 시험 서버의 server.properties 에만 적어 둔다
+    f = RUNTIME / 'server.properties'
+    found = re.search(r'^rcon\.password=(\S+)', f.read_text(encoding='utf-8', errors='replace'), re.M) if f.exists() else None
+    return found[1] if found else secrets.token_hex(12)
+
+PASSWORD = rcon_password()
 START_TIMEOUT = int(os.environ.get('GV_START_TIMEOUT', '420'))
 if os.name != 'nt':
     raise SystemExit('이 스크립트는 Windows Git Bash와 Windows Python용입니다.')

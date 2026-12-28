@@ -15,6 +15,7 @@ python tools/client_run.py tools/scenarios/<이름>.json
 """
 import json
 import os
+import re
 import shutil
 import socket
 import struct
@@ -79,6 +80,12 @@ def exit_text(code) -> str:
     return f"{code}(0x{code & 0xFFFFFFFF:08X})" if isinstance(code, int) and (code < 0 or code > 255) else str(code)
 
 
+def rcon_password():
+    """시험 서버가 켤 때 만들어 둔 비밀번호 (test_server.sh)"""
+    f = ROOT / ("runtime" if SLOT == 0 else f"runtime-{SLOT}") / "server.properties"
+    return re.search(r"^rcon\.password=(\S+)", f.read_text(encoding="utf-8", errors="replace"), re.M)[1]
+
+
 def rcon(command):
     def pkt(i, k, s):
         b = struct.pack("<ii", i, k) + s.encode("utf-8") + b"\0\0"
@@ -92,7 +99,7 @@ def rcon(command):
         return data[8:-2].decode("utf-8", "replace")
 
     with socket.create_connection(("127.0.0.1", 26201 + 10 * SLOT), timeout=10) as c:
-        c.sendall(pkt(1, 3, "gave-dev"))
+        c.sendall(pkt(1, 3, rcon_password()))
         read(c)
         c.sendall(pkt(2, 2, command))
         return read(c)
